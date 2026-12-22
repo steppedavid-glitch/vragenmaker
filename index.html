@@ -69,6 +69,18 @@ input,select{font:inherit;color:inherit}
 .qans{display:inline-block;margin-top:44px;padding:24px 46px 30px;border-radius:26px;background:linear-gradient(180deg,rgba(45,212,167,.26),rgba(45,212,167,.08));border:3px solid #2dd4a7;box-shadow:0 0 60px rgba(45,212,167,.3);animation:qIn .6s .2s both}
 .qans small{display:block;font-size:24px;letter-spacing:.24em;text-transform:uppercase;color:#7ff0cf;margin-bottom:6px}
 .qans div{font-size:70px;font-weight:700;line-height:1.1}
+.qz.duo .qbody{flex-direction:column;justify-content:center;gap:24px;margin:22px 0;text-align:center}
+.qz.duo .qtext{font-size:42px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;flex:none}
+.qz.duo .qpics{display:flex;gap:60px;align-items:flex-end;justify-content:center;flex:none}
+.qz.duo figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:10px;animation:qIn .7s both}
+.qz.duo figure img{display:block;max-width:1500px;max-height:480px;width:auto;height:auto;border-radius:24px;border:4px solid #2dd4a7;box-shadow:0 0 60px rgba(45,212,167,.3)}
+.qz.duo.two figure img{max-width:800px}
+.qz.duo.noa figure img{max-height:600px}
+.qz.duo figure.v img{border-color:rgba(255,255,255,.2);box-shadow:none;opacity:.8;max-height:400px}
+.qz.duo figcaption{font-size:24px;letter-spacing:.24em;text-transform:uppercase;color:#7ff0cf}
+.qz.duo figure.v figcaption{color:#c7cff5}
+.qz.duo .qans{margin-top:0;padding:14px 44px 18px;flex:none}
+.qz.duo .qans div{font-size:54px}
 .qdots{display:flex;gap:14px;justify-content:center}
 .qdots span{width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.15);transition:.3s}
 .qdots .done{background:rgba(246,196,83,.5)}
@@ -91,6 +103,8 @@ body.maker .mk{max-width:920px;margin:0 auto;padding:26px 18px 90px}
 .mkrow{display:flex;gap:8px;align-items:center;margin-top:8px}
 .mkrow .field{flex:1}
 .mkmedia{display:flex;align-items:center;gap:8px}
+.mkmr{flex-wrap:wrap}
+.mkmr .lbl2{margin:0 4px 0 0}
 .mkmedia img{height:56px;border-radius:8px;border:1px solid var(--line)}
 .mkmedia audio{height:36px;max-width:280px}
 textarea.field{resize:vertical;font-family:inherit;line-height:1.4}
@@ -241,6 +255,15 @@ function pickFile(accept){
 /* ---------- voorbeeld van het TV-scherm ---------- */
 function quizHTML(r, P, q, a){
   const it = P.items[q] || {}, n = P.items.length;
+  if (a && it.aimg) return `<div class="qz ans duo ${it.img ? 'two' : ''} ${it.a ? '' : 'noa'}">
+    <div class="qhead"><span class="qround">${esc(r.icon || P.icon || '')} ${esc(r.title || P.title || '')}</span><span class="qnum">Antwoord <b>${q+1}</b> / ${n}</span></div>
+    <div class="qbody">
+      ${it.q ? `<div class="qtext">${esc(it.q)}</div>` : ''}
+      <div class="qpics">${it.img ? `<figure class="v"><img src="${it.img}" alt=""><figcaption>Vraag</figcaption></figure>` : ''}<figure><img src="${it.aimg}" alt=""><figcaption>Antwoord</figcaption></figure></div>
+      ${it.a ? `<div class="qans"><div>${esc(it.a).replace(/\n/g, '<br>')}</div></div>` : ''}
+    </div>
+    <div class="qdots">${P.items.map((_, k) => `<span class="${k === q ? 'cur' : k < q ? 'done' : ''}"></span>`).join('')}</div>
+  </div>`;
   const media = it.img ? `<div class="qimg"><img src="${it.img}" alt=""></div>`
     : it.audio ? `<div class="qaud"><div class="eq">${'<i></i>'.repeat(9)}</div><span>🎵 Luister goed…</span></div>` : '';
   return `<div class="qz ${a ? 'ans' : ''} ${media ? 'hasm' : 'nom'}">
@@ -257,21 +280,21 @@ function quizHTML(r, P, q, a){
 }
 
 /* ---------- de vragenmaker ---------- */
-const MK_ITEM = () => ({ q:'', a:'', img:null, audio:null, aname:'' });
+const MK_ITEM = () => ({ q:'', a:'', img:null, audio:null, aname:'', aimg:null });
 const MK_ROUND = () => ({ title:'', icon:'❓', items: Array.from({ length:10 }, MK_ITEM) });
 const MK_BLANK = () => ({ v:2, team:'', cur:0, rounds:[MK_ROUND(), MK_ROUND()] });
-const okData = (s, kind) => typeof s === 'string' && new RegExp('^data:' + kind + '/[\\w.+-]+(;[\\w=.+-]+)*;base64,[A-Za-z0-9+/=]+$').test(s) ? s : null;
+const okData = (s, kind) => typeof s === 'string' && new RegExp('^data:' + kind + '/[\\w.+-]+(;[\\w=.+-]+)*;base64,').test(s.slice(0, 200)) && !['"', "'", '<', '>'].some(c => s.includes(c)) ? s : null;
 function mkNorm(d){
   const src = Array.isArray(d.rounds) && d.rounds.length ? d.rounds : [{ title: d.title, icon: d.icon, items: d.items }];
   const rounds = src.map(r => {
-    const items = (r.items || []).map(x => ({ q: String(x.q || ''), a: String(x.a || ''), img: okData(x.img, 'image'), audio: okData(x.audio, '(?:audio|video|application)'), aname: String(x.aname || '') }));
+    const items = (r.items || []).map(x => ({ q: String(x.q || ''), a: String(x.a || ''), img: okData(x.img, 'image'), audio: okData(x.audio, '(?:audio|video|application)'), aname: String(x.aname || ''), aimg: okData(x.aimg, 'image') }));
     return { title: String(r.title || ''), icon: String(r.icon || '❓'), items: items.length ? items : MK_ROUND().items };
   });
   return { v:2, team: String(d.team || ''), cur: Math.max(0, Math.min(+d.cur || 0, rounds.length - 1)), rounds };
 }
 let MK = MK_BLANK(), saveT = null, saveState = 'ok';
 const mkR = () => MK.rounds[MK.cur];
-const mkFilled = r => r.items.filter(it => it.q.trim() || it.img || it.audio);
+const mkFilled = r => r.items.filter(it => it.q.trim() || it.img || it.audio || it.aimg);
 function mkFlush(){
   clearTimeout(saveT); saveT = null;
   return IDB.put('maker-draft', MK).then(() => { if (!saveT) saveState = 'ok'; mkStatus(); }, () => { saveState = 'fout'; mkStatus(); });
@@ -283,13 +306,13 @@ function mkStatus(){
 }
 const tabLabel = r => `${esc(r.icon)} ${esc(r.title.trim() || '(nog geen thema)')}`;
 function render(){
-  const R = mkR(), filled = MK.rounds.map(mkFilled), noAns = filled.flat().filter(it => !it.a.trim()).length;
+  const R = mkR(), filled = MK.rounds.map(mkFilled), noAns = filled.flat().filter(it => !it.a.trim() && !it.aimg).length;
   document.getElementById('app').innerHTML = `<div class="mk">
     <div class="mkhead"><span class="star">★</span><div><b>Kerstquiz · Vragenmaker</b><small>Maak jullie rondes – niemand anders kan de vragen vooraf zien</small></div><span class="grow"></span><span class="mkst" id="mkst"></span></div>
     ${HAS_SUBTLE ? '' : '<div class="card" style="border-color:#e2364a">⚠️ Deze browser kan niet vergrendelen. Open de link (https) in een recente Safari, Chrome of Edge.</div>'}
     <div class="card">
       <div class="steps3">
-        <div><b>1 · Vragen invullen</b>Elke ronde heeft een eigen tabblad. Typ jullie vragen en antwoorden; een foto of muziekfragment kan ook.</div>
+        <div><b>1 · Vragen invullen</b>Elke ronde heeft een eigen tabblad. Typ jullie vragen en antwoorden; een foto of muziekfragment kan ook, en ook bij het antwoord kan een foto.</div>
         <div><b>2 · Vergrendelen</b>Kies één geheime code die enkel jullie kennen. Alle rondes komen samen in één bestand.</div>
         <div><b>3 · Delen</b>Stuur dat ene bestand naar de organisator. Op de quizavond typen jullie zelf de code in, pas dan komen de vragen op TV.</div>
       </div>
@@ -310,10 +333,14 @@ function render(){
         <button class="btn sm ghost" data-act="up" data-k="${k}" aria-label="Omhoog" ${k ? '' : 'disabled'}>↑</button><button class="btn sm ghost" data-act="down" data-k="${k}" aria-label="Omlaag" ${k < R.items.length-1 ? '' : 'disabled'}>↓</button>
         <button class="btn sm ghost" data-act="preview" data-k="${k}">👁 Voorbeeld</button><button class="btn sm ghost" data-act="del" data-k="${k}" aria-label="Vraag verwijderen" ${R.items.length > 1 ? '' : 'disabled'}>🗑</button></div>
       <textarea class="field" rows="2" data-mk="q" data-k="${k}" aria-label="Vraag ${k+1}" placeholder="De vraag zoals ze op de TV komt">${esc(it.q)}</textarea>
-      <div class="mkrow"><input class="field" data-mk="a" data-k="${k}" value="${esc(it.a)}" aria-label="Antwoord ${k+1}" placeholder="Antwoord" autocomplete="off">
+      <div class="mkrow mkmr"><span class="lbl2">Bij de vraag</span>
         ${it.img ? `<span class="mkmedia"><img src="${it.img}" alt=""><button class="btn sm ghost" data-act="noimg" data-k="${k}">✕ foto</button></span>`
           : it.audio ? `<span class="mkmedia"><audio controls preload="metadata" src="${it.audio}"></audio><button class="btn sm ghost" data-act="noaudio" data-k="${k}">✕ geluid</button></span>`
           : `<button class="btn sm" data-act="img" data-k="${k}">🖼️ Foto</button><button class="btn sm" data-act="audio" data-k="${k}">🎵 Geluid</button>`}
+      </div>
+      <div class="mkrow"><input class="field" data-mk="a" data-k="${k}" value="${esc(it.a)}" aria-label="Antwoord ${k+1}" placeholder="Antwoord" autocomplete="off">
+        ${it.aimg ? `<span class="mkmedia"><img src="${it.aimg}" alt=""><button class="btn sm ghost" data-act="noaimg" data-k="${k}">✕ antwoordfoto</button></span>`
+          : `<button class="btn sm" data-act="aimg" data-k="${k}">🖼️ Foto bij antwoord</button>`}
       </div></div>`).join('')}
     <div class="card mkfoot">
       <button class="btn" data-act="add" ${R.items.length >= 25 ? 'disabled' : ''}>＋ Vraag toevoegen</button>
@@ -327,7 +354,7 @@ function render(){
   mkStatus(); mkCount();
 }
 function mkCount(){
-  const f = MK.rounds.map(mkFilled), no = f.flat().filter(it => !it.a.trim()).length;
+  const f = MK.rounds.map(mkFilled), no = f.flat().filter(it => !it.a.trim() && !it.aimg).length;
   document.querySelectorAll('.mktab em').forEach((e, j) => { e.textContent = f[j].length + (f[j].length === 1 ? ' vraag' : ' vragen'); });
   document.getElementById('mkcount').innerHTML = f.map((x, j) => `R${j+1}: ${x.length}`).join(' · ') + (no ? ` · <b style="color:#ff8a98">${no} zonder antwoord</b>` : '');
 }
@@ -355,15 +382,17 @@ document.addEventListener('click', async e => {
     case 'up': [R.items[k-1], R.items[k]] = [R.items[k], R.items[k-1]]; break;
     case 'down': [R.items[k+1], R.items[k]] = [R.items[k], R.items[k+1]]; break;
     case 'noimg': it.img = null; break;
+    case 'noaimg': it.aimg = null; break;
     case 'noaudio': it.audio = null; it.aname = ''; break;
-    case 'img': {
+    case 'img': case 'aimg': {
       const f = await pickFile('image/*'); if (!f) return;
       const url = URL.createObjectURL(f);
       try {
         const img = await loadImg(url), z = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight)), cv = document.createElement('canvas');
         cv.width = Math.round(img.naturalWidth*z); cv.height = Math.round(img.naturalHeight*z);
         const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, cv.width, cv.height);
-        it.img = cv.toDataURL('image/jpeg', .85); it.audio = null; cv.width = cv.height = 0;
+        const d = cv.toDataURL('image/jpeg', .85); cv.width = cv.height = 0;
+        if (b.dataset.act === 'aimg') it.aimg = d; else { it.img = d; it.audio = null; }
       } catch(x){ toast('⚠️ Deze foto kan niet geopend worden. Probeer een JPG of PNG.'); return; }
       finally { URL.revokeObjectURL(url); }
       break;
@@ -381,7 +410,7 @@ document.addEventListener('click', async e => {
       if (!(await ask('Concept wissen?', 'Alle rondes en vragen worden gewist op dit toestel. Een vergrendeld bestand dat je al gedeeld of bewaard hebt, blijft bestaan.', 'Wissen', true))) return;
       MK = MK_BLANK(); break;
     case 'open': {
-      const f = await pickFile('.json,application/json'); if (!f) return;
+      const f = await pickFile('.json,.txt,application/json,text/plain'); if (!f) return;
       let p; try { p = JSON.parse(await f.text()); } catch(x){}
       if (!p || p.kind !== 'kq-pack' || !p.data){ toast('⚠️ Dit is geen vragenpakket'); return; }
       const code = await askCode('📂 Pakket openen', `Typ de code van het pakket van "${esc(p.team || '')}". Dit vervangt wat er nu in de vragenmaker staat.`, false); if (code == null) return;
@@ -402,15 +431,15 @@ async function seal(){
   if (!rounds.length){ toast('⚠️ Er zijn nog geen vragen'); return; }
   const bad = rounds.find(r => !r.title || !r.items.length);
   if (bad){ MK.cur = bad.j; render(); window.scrollTo(0, 0); toast(`⚠️ Ronde ${bad.j+1}: vul een thema én minstens één vraag in`); return; }
-  const no = rounds.reduce((s, r) => s + r.items.filter(it => !it.a.trim()).length, 0);
+  const no = rounds.reduce((s, r) => s + r.items.filter(it => !it.a.trim() && !it.aimg).length, 0);
   if (no && !(await ask('Niet alle antwoorden ingevuld', no > 1 ? `${no} vragen hebben geen antwoord. Toch vergrendelen?` : '1 vraag heeft geen antwoord. Toch vergrendelen?', 'Toch vergrendelen'))) return;
   const code = await askCode('🔒 Kies jullie geheime code', `Eén code voor ${rounds.length > 1 ? 'al jullie rondes' : 'jullie ronde'}: minstens 6 letters of cijfers. <b>Schrijf ze op</b>: zonder code kan niemand de vragen openen, ook jullie zelf niet. Hoofdletters maken niet uit.`, true);
   if (code == null) return;
   toast('🔒 Vergrendelen…');
   try {
-    const data = { v:2, team: MK.team.trim(), rounds: rounds.map(r => ({ title: r.title, icon: r.icon, items: r.items.map(it => ({ q: it.q.trim(), a: it.a.trim(), img: it.img, audio: it.audio })) })) };
+    const data = { v:2, team: MK.team.trim(), rounds: rounds.map(r => ({ title: r.title, icon: r.icon, items: r.items.map(it => ({ q: it.q.trim(), a: it.a.trim(), img: it.img, audio: it.audio, aimg: it.aimg })) })) };
     const sealed = await sealPack(data, code);
-    const meta = data.rounds.map(r => ({ title: r.title, icon: r.icon, n: r.items.length, media: r.items.filter(it => it.img || it.audio).length }));
+    const meta = data.rounds.map(r => ({ title: r.title, icon: r.icon, n: r.items.length, media: r.items.filter(it => it.img || it.audio || it.aimg).length }));
     const out = { kind:'kq-pack', v:2, team: data.team, rounds: meta, title: meta.map(r => r.title).join(' + '), icon: meta[0].icon,
       n: meta.reduce((s, r) => s + r.n, 0), media: meta.reduce((s, r) => s + r.media, 0), made: new Date().toISOString(), ...sealed };
     const name = `Vragenpakket - ${safeName(data.team)}${meta.length === 1 ? ' - ' + safeName(meta[0].title) : ''}.json`;
@@ -419,10 +448,14 @@ async function seal(){
 }
 /* Delen gebeurt met een eigen tik op de knop: Safari opent het deelmenu enkel als rechtstreeks gevolg van een tik. */
 function sealedDialog(file, meta){
-  let can = false; try { can = !!(navigator.share && navigator.canShare && navigator.canShare({ files:[file] })); } catch(x){}
+  // Chrome (Android) weigert .json te delen, ook als canShare "ja" zegt: daar delen we dezelfde inhoud als .txt
+  const apple = /iPad|iPhone|Macintosh/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent);
+  const txt = new File([file], file.name.replace(/\.json$/, '.txt'), { type:'text/plain' });
+  let send = apple ? file : txt;
+  let can = false; try { can = !!(navigator.share && navigator.canShare && navigator.canShare({ files:[send] })); } catch(x){}
   const mb = file.size / 1048576, m = document.createElement('div'); m.className = 'modal'; let out = false;
   m.innerHTML = `<div class="mbox" role="dialog" aria-modal="true"><h3>✅ Jullie vragen zijn vergrendeld</h3>
-    <p>${meta.length > 1 ? `Alle ${meta.length} rondes zitten in één bestand:` : 'Dit is jullie bestand:'}<br><span class="fname">${esc(file.name)}</span> (${mb < .1 ? 'kleiner dan 0,1' : mb.toFixed(1).replace('.', ',')} MB)</p>
+    <p>${meta.length > 1 ? `Alle ${meta.length} rondes zitten in één bestand:` : 'Dit is jullie bestand:'}<br><span class="fname">${esc((can ? send : file).name)}</span> (${mb < .1 ? 'kleiner dan 0,1' : mb.toFixed(1).replace('.', ',')} MB)</p>
     <p>${can ? 'Tik op <b>Delen</b> en kies WhatsApp, Mail of Berichten om het naar de organisator te sturen.' : 'Bewaar het bestand en stuur het als bijlage naar de organisator (het komt in je map Downloads).'} <b>Stuur de code nooit mee.</b></p>
     ${mb > 18 ? '<p>⚠️ Dit bestand is groot voor een mail. Gebruik liever WhatsApp.</p>' : ''}
     <div class="done">${can ? '<button class="btn gold" data-s="share">📤 Delen</button>' : ''}
@@ -431,8 +464,10 @@ function sealedDialog(file, meta){
   m.addEventListener('click', async e => {
     e.stopPropagation(); const b = e.target.closest('[data-s]'); if (!b) return;
     if (b.dataset.s === 'share'){
-      try { await navigator.share({ files:[file] }); out = true; toast('📤 Gedeeld'); }
-      catch(x){ if (x.name !== 'AbortError') toast('⚠️ Delen lukt hier niet. Kies "Bewaren" en stuur het bestand als bijlage.'); }
+      try { await navigator.share({ files:[send] }); out = true; toast('📤 Gedeeld'); }
+      catch(x){ if (x.name === 'AbortError') return;
+        if (send !== txt){ send = txt; toast('⚠️ Dat lukte niet. Tik nog eens op Delen.'); return; }
+        toast('⚠️ Delen lukt hier niet. Kies "Bewaren" en stuur het bestand als bijlage.'); }
     }
     if (b.dataset.s === 'save'){
       const url = URL.createObjectURL(file), a = document.createElement('a'); a.href = url; a.download = file.name;
@@ -447,7 +482,7 @@ function sealedDialog(file, meta){
 }
 function preview(k){
   const R = mkR(), r = { icon: R.icon, title: R.title || 'Jullie ronde' };
-  const items = R.items.filter((it, j) => j === k || it.q.trim() || it.img || it.audio), at = items.indexOf(R.items[k]);
+  const items = R.items.filter((it, j) => j === k || it.q.trim() || it.img || it.audio || it.aimg), at = items.indexOf(R.items[k]);
   const z = Math.min(.5, (innerWidth - 100) / 1920), m = document.createElement('div'); m.className = 'modal';
   const page = a => `<div class="mkprev" style="width:${1920*z}px;height:${1080*z}px"><div class="mkstage" style="transform:scale(${z})">${quizHTML(r, { items }, at, a)}</div></div>`;
   m.innerHTML = `<div class="mbox" role="dialog" aria-modal="true" style="width:auto;max-width:100%"><h3>👁 Vraag ${k+1} op de TV</h3>${page(false)}
