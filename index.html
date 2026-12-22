@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#050915">
+<meta name="format-detection" content="telephone=no">
+<!-- De pagina mag met geen enkele server praten: wat je invult, blijft op je eigen toestel. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%AD%90%3C/text%3E%3C/svg%3E">
+<title>Kerstquiz – Vragenmaker</title>
+<style>
+:root{
+  --bg:#050915;--bg2:#0c1330;--ink:#eef2ff;--mute:#8d96bd;--line:rgba(255,255,255,.09);
+  --gold:#f6c453;--gold2:#ffe7a3;--red:#e2364a;--green:#22b37a;--panel:rgba(255,255,255,.045);
+  --disp:"Bahnschrift","DIN Alternate","DIN Condensed","Segoe UI",system-ui,sans-serif;
+  --body:"Segoe UI",system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--body)}
+button{font:inherit;color:inherit;cursor:pointer}
+input,select{font:inherit;color:inherit}
+.btn{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.07);border:1px solid var(--line);padding:9px 14px;border-radius:10px;font-size:14px;transition:.15s}
+.btn:hover{background:rgba(255,255,255,.12)}
+.btn.gold{background:linear-gradient(180deg,#f8cf68,#e0a93a);color:#231600;border:0;font-weight:700}
+.btn.gold:hover{filter:brightness(1.08)}
+.btn.red{background:linear-gradient(180deg,#ef4a5d,#c42638);border:0;font-weight:700}
+.btn.ghost{background:none}
+.btn.sm{padding:6px 10px;font-size:12.5px;border-radius:8px}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;margin-bottom:18px}
+.card h2{margin:0 0 4px;font-family:var(--disp);font-size:28px;letter-spacing:.02em}
+.card h3{margin:0 0 12px;font-family:var(--disp);font-size:17px;letter-spacing:.06em;text-transform:uppercase;color:var(--gold)}
+.hint{font-size:13px;color:var(--mute);line-height:1.5}
+.hint b{color:#dfe4ff}
+.lbl2{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);margin-top:6px}
+.field{width:100%;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px;outline:none}
+.field:focus{border-color:rgba(246,196,83,.6)}
+.modal{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:rgba(3,6,15,.7);backdrop-filter:blur(4px)}
+.mbox{width:min(460px,92vw);background:#111a3a;border:1px solid var(--line);border-radius:18px;padding:24px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.mbox h3{margin:0 0 8px;font-family:var(--disp);font-size:22px}
+.mbox p{margin:0 0 20px;color:#cfd5f0;line-height:1.5;font-size:14px}
+.macts{display:flex;justify-content:flex-end;gap:8px}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:210;background:#111a3a;border:1px solid rgba(246,196,83,.5);padding:12px 20px;border-radius:12px;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.5);transition:opacity .4s}
+.toast.out{opacity:0}
+.grow{flex:1}
+.qz{position:absolute;inset:0;padding:64px 100px 56px;display:flex;flex-direction:column;color:#fff}
+.qhead{display:flex;align-items:center;gap:24px;font-size:34px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);font-weight:700}
+.qhead .qnum{margin-left:auto;padding:10px 32px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);color:#dfe5ff;letter-spacing:.1em}
+.qhead .qnum b{color:#fff;font-size:46px;margin:0 4px}
+.qz.ans .qhead .qnum{background:rgba(45,212,167,.18);border-color:#2dd4a7}
+.qbody{flex:1;display:flex;align-items:center;gap:70px;min-height:0;margin:34px 0}
+.qz.nom .qbody{justify-content:center;text-align:center}
+.qcol{flex:1;min-width:0}
+.qtext{font-size:78px;font-weight:700;line-height:1.14;letter-spacing:.005em;text-wrap:balance;animation:qIn .7s cubic-bezier(.2,1.2,.4,1) both}
+.qz.hasm .qtext{font-size:56px}
+.qz.ans .qtext{font-size:48px;color:#c7cff5}
+.qz.ans.nom .qtext{font-size:56px}
+.qimg{flex:0 1 auto;max-width:58%;min-width:0;display:flex;align-items:center;justify-content:center;animation:qIn .7s both}
+.qimg img{display:block;max-width:100%;max-height:710px;width:auto;height:auto;object-fit:contain;border-radius:24px;box-shadow:0 30px 80px rgba(0,0,0,.6);border:4px solid rgba(255,255,255,.16)}
+.qaud{flex:0 0 520px;height:440px;border-radius:36px;background:rgba(255,255,255,.05);border:2px solid rgba(255,255,255,.12);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;font-size:36px;color:#cdd4f5;animation:qIn .7s both}
+.eq{display:flex;gap:14px;align-items:flex-end;height:190px}
+.eq i{width:28px;height:22%;border-radius:8px;background:linear-gradient(180deg,var(--gold),#e2364a);transition:height .3s}
+.qaud.playing .eq i{animation:eq .8s ease-in-out infinite alternate}
+.qaud.playing .eq i:nth-child(2n){animation-duration:.55s}.qaud.playing .eq i:nth-child(3n){animation-duration:.7s;animation-delay:-.3s}.qaud.playing .eq i:nth-child(4n){animation-duration:.95s}
+@keyframes eq{from{height:12%}to{height:100%}}
+.qans{display:inline-block;margin-top:44px;padding:24px 46px 30px;border-radius:26px;background:linear-gradient(180deg,rgba(45,212,167,.26),rgba(45,212,167,.08));border:3px solid #2dd4a7;box-shadow:0 0 60px rgba(45,212,167,.3);animation:qIn .6s .2s both}
+.qans small{display:block;font-size:24px;letter-spacing:.24em;text-transform:uppercase;color:#7ff0cf;margin-bottom:6px}
+.qans div{font-size:70px;font-weight:700;line-height:1.1}
+.qdots{display:flex;gap:14px;justify-content:center}
+.qdots span{width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.15);transition:.3s}
+.qdots .done{background:rgba(246,196,83,.5)}
+.qdots .cur{background:var(--gold);box-shadow:0 0 18px var(--gold);transform:scale(1.35)}
+@keyframes qIn{from{opacity:0;transform:translateY(40px) scale(.96)}}
+.steps3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.steps3>div{padding:14px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--line);font-size:13px;color:#cfd5f0;line-height:1.5}
+.steps3 b{display:block;color:var(--gold);font-family:var(--disp);letter-spacing:.06em;margin-bottom:4px;font-size:14px}
+body.maker .mk{max-width:920px;margin:0 auto;padding:26px 18px 90px}
+.mkhead{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.mkhead b{font-family:var(--disp);font-size:26px;display:block;letter-spacing:.04em}
+.mkhead small{color:var(--mute)}
+.mkhead .star{font-size:38px;color:var(--gold);filter:drop-shadow(0 0 12px rgba(246,196,83,.7))}
+.mkst{font-size:12px;color:var(--mute)}
+.mkgrid{display:flex;gap:12px;margin-top:16px}
+.mkgrid>div{flex:1}
+.mkq{padding:16px 18px}
+.mkqh{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+.mkqh b{font-family:var(--disp);color:var(--gold);letter-spacing:.06em}
+.mkrow{display:flex;gap:8px;align-items:center;margin-top:8px}
+.mkrow .field{flex:1}
+.mkmedia{display:flex;align-items:center;gap:8px}
+.mkmedia img{height:56px;border-radius:8px;border:1px solid var(--line)}
+.mkmedia audio{height:36px;max-width:280px}
+textarea.field{resize:vertical;font-family:inherit;line-height:1.4}
+.field{color:#eef1ff;caret-color:var(--gold)}
+.field::placeholder{color:#7d86ad;opacity:1}
+.mkfoot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;position:sticky;bottom:12px;box-shadow:0 20px 50px rgba(0,0,0,.6)}
+.mkprev{position:relative;overflow:hidden;border-radius:12px;border:1px solid var(--line)}
+.mkstage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;font-family:var(--disp);color:#fff;
+  background:radial-gradient(1100px 700px at 50% 120%,rgba(226,54,74,.32),transparent 60%),radial-gradient(900px 700px at -5% 0%,rgba(76,110,245,.25),transparent 60%),linear-gradient(180deg,#071026,#050817 60%,#0a0716)}
+.mktabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.mktab{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 16px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line);color:#cfd5f0;cursor:pointer;font:inherit;font-size:15px;text-align:left;min-width:160px}
+.mktab:hover{background:rgba(255,255,255,.08)}
+.mktab small{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.mktab em{font-style:normal;font-size:12px;color:var(--mute)}
+.mktab.on{background:rgba(246,196,83,.13);border-color:rgba(246,196,83,.7);color:#fff}
+.mktab.on small{color:var(--gold)}
+.mktab.add{justify-content:center;align-items:center;min-width:110px;border-style:dashed}
+.mkround{border-color:rgba(246,196,83,.4);background:linear-gradient(180deg,rgba(246,196,83,.06),transparent)}
+@media (max-width:700px){.steps3{grid-template-columns:1fr}.mkgrid{flex-wrap:wrap}}
+
+/* ---------- online versie: iPad en aanraken ---------- */
+html{-webkit-text-size-adjust:100%}
+html,body{height:auto;min-height:100%}
+body{background:radial-gradient(1200px 600px at 80% -10%,rgba(226,54,74,.18),transparent 60%),radial-gradient(900px 600px at -10% 110%,rgba(34,179,122,.12),transparent 60%),var(--bg)}
+body.maker .mk{padding:max(22px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) calc(60px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
+button,input,textarea{touch-action:manipulation}
+button{-webkit-tap-highlight-color:transparent}
+.field{font-size:16px;-webkit-appearance:none;appearance:none}   /* onder 16px zoomt Safari vanzelf in */
+.btn,.btn.sm{min-height:44px;font-size:15px}
+.mkqh{flex-wrap:wrap}
+.mkqh .btn{min-width:44px;justify-content:center}
+.mkfoot{position:static}
+.mkmedia audio{height:44px}
+.modal{backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);overflow:auto;padding:16px}
+.mbox p{font-size:15px}
+.macts{flex-wrap:wrap}
+.toast{max-width:90vw;bottom:calc(28px + env(safe-area-inset-bottom))}
+.code.dots{-webkit-text-security:disc}
+.cerr{color:#ff8a98;font-size:14px;min-height:20px;margin-bottom:8px}
+.done{display:flex;flex-direction:column;gap:10px}
+.done .btn{justify-content:center;min-height:52px;font-size:16px}
+.fname{word-break:break-word;color:var(--gold2);font-weight:600}
+.priv{margin-top:14px;padding:12px 14px;border-radius:12px;background:rgba(34,179,122,.1);border:1px solid rgba(34,179,122,.35);font-size:14px;line-height:1.5;color:#d6f5e9}
+@media (max-width:620px){.mkrow{flex-wrap:wrap}.mkrow .field{flex:1 1 100%}.mktab{flex:1;min-width:130px}.mkfoot .btn{flex:1 1 100%;justify-content:center}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="maker">
+<div id="app"></div>
+<noscript>Zet JavaScript aan om de Vragenmaker te gebruiken.</noscript>
+<script>
+'use strict';
+/* Kerstquiz – Vragenmaker (online versie)
+   Alles gebeurt in de browser. De vragen worden met de zelfgekozen code versleuteld (AES-256-GCM,
+   sleutel via PBKDF2) en verlaten het toestel enkel als dat ene vergrendelde bestand dat je zelf deelt. */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const safeName = s => String(s || '').replace(/[\\/:*?"<>|]+/g, '').trim().slice(0, 60) || 'naamloos';
+const blobToDataURL = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); });
+const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+
+/* ---------- concept bewaren op dit toestel ---------- */
+const IDB = {
+  open(){ return new Promise((res, rej) => { const r = indexedDB.open('kerstquiz-vragenmaker', 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); },
+  async run(mode, fn){ const d = await this.open(); try { return await new Promise((res, rej) => { const tx = d.transaction('f', mode), q = fn(tx.objectStore('f')); tx.oncomplete = () => res(q.result); tx.onerror = tx.onabort = () => rej(tx.error); }); } finally { d.close(); } },
+  put(k, v){ return this.run('readwrite', s => s.put(v, k)); },
+  get(k){ return this.run('readonly', s => s.get(k)); },
+  del(k){ return this.run('readwrite', s => s.delete(k)); },
+};
+
+/* ---------- versleutelen (zelfde formaat als het regiepaneel) ---------- */
+const HAS_SUBTLE = !!(window.crypto && crypto.subtle);
+const u8 = new TextEncoder(), d8 = new TextDecoder();
+const b64 = buf => { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function packKey(code, salt){
+  const base = await crypto.subtle.importKey('raw', u8.encode(String(code).trim().toLowerCase()), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name:'PBKDF2', salt, iterations:250000, hash:'SHA-256' }, base, { name:'AES-GCM', length:256 }, false, ['encrypt', 'decrypt']);
+}
+async function sealPack(obj, code){
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name:'AES-GCM', iv }, await packKey(code, salt), u8.encode(JSON.stringify(obj)));
+  return { alg:'aes', salt: b64(salt), iv: b64(iv), data: b64(ct) };
+}
+async function openPack(p, code){
+  if (p.alg !== 'aes') throw new Error('alg');
+  return JSON.parse(d8.decode(await crypto.subtle.decrypt({ name:'AES-GCM', iv: unb64(p.iv) }, await packKey(code, unb64(p.salt)), unb64(p.data))));
+}
+
+/* ---------- vensters ---------- */
+function toast(msg){
+  document.querySelectorAll('.toast').forEach(t => t.remove());
+  const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg;
+  document.body.appendChild(t); setTimeout(() => t.classList.add('out'), 3200); setTimeout(() => t.remove(), 3700);
+}
+function ask(title, text, okLabel = 'OK', danger = false){
+  return new Promise(res => {
+    const m = document.createElement('div'); m.className = 'modal';
+    m.innerHTML = `<div class="mbox" role="dialog" aria-modal="true"><h3>${esc(title)}</h3><p>${esc(text)}</p>
+      <div class="macts"><button class="btn" data-m="0">Annuleren</button><button class="btn ${danger ? 'red' : 'gold'}" data-m="1">${esc(okLabel)}</button></div></div>`;
+    const done = v => { m.remove(); document.removeEventListener('keydown', key, true); res(v); };
+    const key = e => { if (e.key === 'Escape'){ e.preventDefault(); done(false); } };
+    m.addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('[data-m]'); if (b) done(b.dataset.m === '1'); else if (e.target === m) done(false); });
+    document.addEventListener('keydown', key, true);
+    document.body.appendChild(m); m.querySelector('[data-m="1"]').focus();
+  });
+}
+/* Geen type="password": Safari stelt dan zelf een wachtwoord voor. En een nieuwe code mag enkel letters en
+   cijfers bevatten, want een iPad verandert aanhalingstekens en streepjes ongemerkt. */
+function askCode(title, text, fresh){
+  return new Promise(res => {
+    const inp = (id, ph) => `<input class="field code dots" type="text" ${id} placeholder="${ph}" aria-label="${ph}" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" style="margin-bottom:10px">`;
+    const m = document.createElement('div'); m.className = 'modal';
+    m.innerHTML = `<div class="mbox" role="dialog" aria-modal="true"><h3>${esc(title)}</h3><p>${text}</p>
+      ${inp('data-c1', 'Code')}${fresh ? inp('data-c2', 'Code nog eens') : ''}
+      <div class="cerr" role="alert"></div>
+      <div class="macts"><button class="btn ghost" data-m="show">👁 Toon code</button><span class="grow"></span><button class="btn" data-m="0">Annuleren</button><button class="btn gold" data-m="1">OK</button></div></div>`;
+    const c1 = m.querySelector('[data-c1]'), c2 = m.querySelector('[data-c2]'), err = t => { m.querySelector('.cerr').textContent = t; };
+    const done = v => { m.remove(); document.removeEventListener('keydown', key, true); res(v); };
+    const ok = () => {
+      const v = c1.value.trim();
+      if (!v) return err('Vul de code in.');
+      if (fresh){
+        if (!/^[a-z0-9]+$/i.test(v)) return err('Gebruik enkel letters (zonder accenten) en cijfers, zonder spaties.');
+        if (v.length < 6) return err('Minstens 6 tekens.');
+        if (v.toLowerCase() !== c2.value.trim().toLowerCase()) return err('De twee codes zijn niet gelijk.');
+      }
+      done(v);
+    };
+    const key = e => { if (e.key === 'Escape'){ e.preventDefault(); done(null); } if (e.key === 'Enter' && e.target.matches('.code')){ e.preventDefault(); ok(); } };
+    m.addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('[data-m]'); if (!b) return;
+      if (b.dataset.m === 'show'){ const hide = c1.classList.toggle('dots'); if (c2) c2.classList.toggle('dots', hide); b.textContent = hide ? '👁 Toon code' : '🙈 Verberg code'; }
+      else b.dataset.m === '1' ? ok() : done(null); });
+    document.addEventListener('keydown', key, true);
+    document.body.appendChild(m); c1.focus();
+  });
+}
+// het invoerveld staat echt in de pagina: anders vergeet Safari soms het gekozen bestand
+function pickFile(accept){
+  return new Promise(res => {
+    document.querySelectorAll('input.pickf').forEach(x => x.remove());
+    const i = document.createElement('input'); i.type = 'file'; i.className = 'pickf'; i.accept = accept; i.hidden = true;
+    i.onchange = () => { res(i.files[0] || null); i.remove(); };
+    i.addEventListener('cancel', () => { res(null); i.remove(); });
+    document.body.appendChild(i); i.click();
+  });
+}
+
+/* ---------- voorbeeld van het TV-scherm ---------- */
+function quizHTML(r, P, q, a){
+  const it = P.items[q] || {}, n = P.items.length;
+  const media = it.img ? `<div class="qimg"><img src="${it.img}" alt=""></div>`
+    : it.audio ? `<div class="qaud"><div class="eq">${'<i></i>'.repeat(9)}</div><span>🎵 Luister goed…</span></div>` : '';
+  return `<div class="qz ${a ? 'ans' : ''} ${media ? 'hasm' : 'nom'}">
+    <div class="qhead"><span class="qround">${esc(r.icon || P.icon || '')} ${esc(r.title || P.title || '')}</span><span class="qnum">${a ? 'Antwoord' : 'Vraag'} <b>${q+1}</b> / ${n}</span></div>
+    <div class="qbody">
+      ${media}
+      <div class="qcol">
+        <div class="qtext">${esc(it.q || '').replace(/\n/g, '<br>')}</div>
+        ${a ? `<div class="qans"><small>Antwoord</small><div>${it.a == null ? '…' : esc(it.a || '—').replace(/\n/g, '<br>')}</div></div>` : ''}
+      </div>
+    </div>
+    <div class="qdots">${P.items.map((_, k) => `<span class="${k === q ? 'cur' : k < q ? 'done' : ''}"></span>`).join('')}</div>
+  </div>`;
+}
+
+/* ---------- de vragenmaker ---------- */
+const MK_ITEM = () => ({ q:'', a:'', img:null, audio:null, aname:'' });
+const MK_ROUND = () => ({ title:'', icon:'❓', items: Array.from({ length:10 }, MK_ITEM) });
+const MK_BLANK = () => ({ v:2, team:'', cur:0, rounds:[MK_ROUND(), MK_ROUND()] });
+const okData = (s, kind) => typeof s === 'string' && new RegExp('^data:' + kind + '/[\\w.+-]+(;[\\w=.+-]+)*;base64,[A-Za-z0-9+/=]+$').test(s) ? s : null;
+function mkNorm(d){
+  const src = Array.isArray(d.rounds) && d.rounds.length ? d.rounds : [{ title: d.title, icon: d.icon, items: d.items }];
+  const rounds = src.map(r => {
+    const items = (r.items || []).map(x => ({ q: String(x.q || ''), a: String(x.a || ''), img: okData(x.img, 'image'), audio: okData(x.audio, '(?:audio|video|application)'), aname: String(x.aname || '') }));
+    return { title: String(r.title || ''), icon: String(r.icon || '❓'), items: items.length ? items : MK_ROUND().items };
+  });
+  return { v:2, team: String(d.team || ''), cur: Math.max(0, Math.min(+d.cur || 0, rounds.length - 1)), rounds };
+}
+let MK = MK_BLANK(), saveT = null, saveState = 'ok';
+const mkR = () => MK.rounds[MK.cur];
+const mkFilled = r => r.items.filter(it => it.q.trim() || it.img || it.audio);
+function mkFlush(){
+  clearTimeout(saveT); saveT = null;
+  return IDB.put('maker-draft', MK).then(() => { if (!saveT) saveState = 'ok'; mkStatus(); }, () => { saveState = 'fout'; mkStatus(); });
+}
+function mkSave(){ saveState = 'bezig'; clearTimeout(saveT); saveT = setTimeout(mkFlush, 500); mkStatus(); }
+function mkStatus(){
+  const s = document.getElementById('mkst'); if (!s) return;
+  s.textContent = { ok:'✓ Concept bewaard op dit toestel', bezig:'… bewaren', fout:'⚠️ Concept kan hier niet bewaard worden: vergrendel voor je de pagina sluit' }[saveState];
+}
+const tabLabel = r => `${esc(r.icon)} ${esc(r.title.trim() || '(nog geen thema)')}`;
+function render(){
+  const R = mkR(), filled = MK.rounds.map(mkFilled), noAns = filled.flat().filter(it => !it.a.trim()).length;
+  document.getElementById('app').innerHTML = `<div class="mk">
+    <div class="mkhead"><span class="star">★</span><div><b>Kerstquiz · Vragenmaker</b><small>Maak jullie rondes – niemand anders kan de vragen vooraf zien</small></div><span class="grow"></span><span class="mkst" id="mkst"></span></div>
+    ${HAS_SUBTLE ? '' : '<div class="card" style="border-color:#e2364a">⚠️ Deze browser kan niet vergrendelen. Open de link (https) in een recente Safari, Chrome of Edge.</div>'}
+    <div class="card">
+      <div class="steps3">
+        <div><b>1 · Vragen invullen</b>Elke ronde heeft een eigen tabblad. Typ jullie vragen en antwoorden; een foto of muziekfragment kan ook.</div>
+        <div><b>2 · Vergrendelen</b>Kies één geheime code die enkel jullie kennen. Alle rondes komen samen in één bestand.</div>
+        <div><b>3 · Delen</b>Stuur dat ene bestand naar de organisator. Op de quizavond typen jullie zelf de code in, pas dan komen de vragen op TV.</div>
+      </div>
+      <div class="priv">🔒 Wat je hier invult, blijft op dit toestel en gaat naar geen enkele website. Werk verder op <b>hetzelfde toestel en in dezelfde browser</b>, en wacht niet te lang met vergrendelen: een browser kan een oud concept opruimen.</div>
+      <div class="mkgrid"><div><label class="lbl2" for="f-team">Jullie ploeg</label><input class="field" id="f-team" data-mk="team" value="${esc(MK.team)}" placeholder="bv. An &amp; Tom" autocomplete="off"></div></div>
+      <div class="mktabs">${MK.rounds.map((r, j) => `<button class="mktab ${j === MK.cur ? 'on' : ''}" data-act="tab" data-k="${j}"><small>Ronde ${j+1}</small><span class="tt">${tabLabel(r)}</span><em>${filled[j].length} vragen</em></button>`).join('')}
+        ${MK.rounds.length < 4 ? '<button class="mktab add" data-act="addround">＋ Ronde</button>' : ''}</div>
+    </div>
+    <div class="card mkround">
+      <div class="mkqh"><b>Ronde ${MK.cur+1}</b><span class="grow"></span>${MK.rounds.length > 1 ? '<button class="btn sm ghost" data-act="delround">🗑 Deze ronde verwijderen</button>' : ''}</div>
+      <div class="mkgrid" style="margin-top:4px">
+        <div><label class="lbl2" for="f-title">Thema van ronde ${MK.cur+1}</label><input class="field" id="f-title" data-mk="title" value="${esc(R.title)}" placeholder="bv. Spreekwoorden" autocomplete="off"></div>
+        <div style="max-width:110px"><label class="lbl2" for="f-icon">Icoon</label><input class="field" id="f-icon" data-mk="icon" value="${esc(R.icon)}" style="text-align:center" autocomplete="off"></div>
+      </div>
+    </div>
+    ${R.items.map((it, k) => `<div class="card mkq">
+      <div class="mkqh"><b>Vraag ${k+1}</b><span class="grow"></span>
+        <button class="btn sm ghost" data-act="up" data-k="${k}" aria-label="Omhoog" ${k ? '' : 'disabled'}>↑</button><button class="btn sm ghost" data-act="down" data-k="${k}" aria-label="Omlaag" ${k < R.items.length-1 ? '' : 'disabled'}>↓</button>
+        <button class="btn sm ghost" data-act="preview" data-k="${k}">👁 Voorbeeld</button><button class="btn sm ghost" data-act="del" data-k="${k}" aria-label="Vraag verwijderen" ${R.items.length > 1 ? '' : 'disabled'}>🗑</button></div>
+      <textarea class="field" rows="2" data-mk="q" data-k="${k}" aria-label="Vraag ${k+1}" placeholder="De vraag zoals ze op de TV komt">${esc(it.q)}</textarea>
+      <div class="mkrow"><input class="field" data-mk="a" data-k="${k}" value="${esc(it.a)}" aria-label="Antwoord ${k+1}" placeholder="Antwoord" autocomplete="off">
+        ${it.img ? `<span class="mkmedia"><img src="${it.img}" alt=""><button class="btn sm ghost" data-act="noimg" data-k="${k}">✕ foto</button></span>`
+          : it.audio ? `<span class="mkmedia"><audio controls preload="metadata" src="${it.audio}"></audio><button class="btn sm ghost" data-act="noaudio" data-k="${k}">✕ geluid</button></span>`
+          : `<button class="btn sm" data-act="img" data-k="${k}">🖼️ Foto</button><button class="btn sm" data-act="audio" data-k="${k}">🎵 Geluid</button>`}
+      </div></div>`).join('')}
+    <div class="card mkfoot">
+      <button class="btn" data-act="add" ${R.items.length >= 25 ? 'disabled' : ''}>＋ Vraag toevoegen</button>
+      <span class="hint" id="mkcount"></span>
+      <span class="grow"></span>
+      <button class="btn ghost" data-act="open">📂 Bestaand pakket openen</button>
+      <button class="btn ghost" data-act="clear">🧹 Concept wissen</button>
+      <button class="btn gold" data-act="seal" ${HAS_SUBTLE ? '' : 'disabled'}>🔒 Vergrendelen en delen</button>
+    </div>
+  </div>`;
+  mkStatus(); mkCount();
+}
+function mkCount(){
+  const f = MK.rounds.map(mkFilled), no = f.flat().filter(it => !it.a.trim()).length;
+  document.querySelectorAll('.mktab em').forEach((e, j) => { e.textContent = f[j].length + (f[j].length === 1 ? ' vraag' : ' vragen'); });
+  document.getElementById('mkcount').innerHTML = f.map((x, j) => `R${j+1}: ${x.length}`).join(' · ') + (no ? ` · <b style="color:#ff8a98">${no} zonder antwoord</b>` : '');
+}
+document.addEventListener('input', e => {
+  const el = e.target, f = el.dataset.mk; if (!f) return;
+  const R = mkR();
+  if (f === 'q' || f === 'a') R.items[+el.dataset.k][f] = el.value;
+  else if (f === 'team') MK.team = el.value;
+  else { R[f] = el.value; document.querySelector('.mktab.on .tt').innerHTML = tabLabel(R); }
+  mkCount(); mkSave();
+});
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
+  const R = mkR(), k = +b.dataset.k, it = R.items[k];
+  switch (b.dataset.act){
+    case 'tab': MK.cur = k; break;
+    case 'addround': MK.rounds.push(MK_ROUND()); MK.cur = MK.rounds.length - 1; break;
+    case 'delround':
+      if (!(await ask(`Ronde ${MK.cur+1} verwijderen?`, `"${R.title || 'Deze ronde'}" en al haar vragen verdwijnen uit de vragenmaker.`, 'Verwijderen', true))) return;
+      MK.rounds.splice(MK.cur, 1); MK.cur = Math.max(0, MK.cur - 1); break;
+    case 'add': R.items.push(MK_ITEM()); break;
+    case 'del':
+      if (!(await ask(`Vraag ${k+1} verwijderen?`, 'De vraag, het antwoord en een eventuele foto of geluid verdwijnen.', 'Verwijderen', true))) return;
+      R.items.splice(k, 1); break;
+    case 'up': [R.items[k-1], R.items[k]] = [R.items[k], R.items[k-1]]; break;
+    case 'down': [R.items[k+1], R.items[k]] = [R.items[k], R.items[k+1]]; break;
+    case 'noimg': it.img = null; break;
+    case 'noaudio': it.audio = null; it.aname = ''; break;
+    case 'img': {
+      const f = await pickFile('image/*'); if (!f) return;
+      const url = URL.createObjectURL(f);
+      try {
+        const img = await loadImg(url), z = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight)), cv = document.createElement('canvas');
+        cv.width = Math.round(img.naturalWidth*z); cv.height = Math.round(img.naturalHeight*z);
+        const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, cv.width, cv.height);
+        it.img = cv.toDataURL('image/jpeg', .85); it.audio = null; cv.width = cv.height = 0;
+      } catch(x){ toast('⚠️ Deze foto kan niet geopend worden. Probeer een JPG of PNG.'); return; }
+      finally { URL.revokeObjectURL(url); }
+      break;
+    }
+    case 'audio': {
+      const f = await pickFile('audio/*,.mp3,.m4a,.wav'); if (!f) return;
+      if (f.size > 12*1048576){ toast('⚠️ Te groot (max. 12 MB). Knip het fragment korter.'); return; }
+      const ext = (f.name.split('.').pop() || '').toLowerCase(), type = /^audio\//.test(f.type) ? f.type : { m4a:'audio/mp4', wav:'audio/wav' }[ext] || 'audio/mpeg';
+      const d = okData(await blobToDataURL(new Blob([f], { type })), 'audio');
+      if (!d){ toast('⚠️ Dit geluid kan niet geopend worden. Probeer een mp3.'); return; }
+      it.audio = d; it.aname = f.name; it.img = null; break;
+    }
+    case 'preview': preview(k); return;
+    case 'clear':
+      if (!(await ask('Concept wissen?', 'Alle rondes en vragen worden gewist op dit toestel. Een vergrendeld bestand dat je al gedeeld of bewaard hebt, blijft bestaan.', 'Wissen', true))) return;
+      MK = MK_BLANK(); break;
+    case 'open': {
+      const f = await pickFile('.json,application/json'); if (!f) return;
+      let p; try { p = JSON.parse(await f.text()); } catch(x){}
+      if (!p || p.kind !== 'kq-pack' || !p.data){ toast('⚠️ Dit is geen vragenpakket'); return; }
+      const code = await askCode('📂 Pakket openen', `Typ de code van het pakket van "${esc(p.team || '')}". Dit vervangt wat er nu in de vragenmaker staat.`, false); if (code == null) return;
+      try { MK = mkNorm(await openPack(p, code)); toast('📂 Pakket geopend'); }
+      catch(x){ toast(x.message === 'alg' ? '⚠️ Dit pakket is met een oudere versie gemaakt en kan hier niet open' : '❌ Verkeerde code'); return; }
+      break;
+    }
+    case 'seal': seal(); return;
+    default: return;
+  }
+  mkSave(); render();
+  if (['tab', 'addround', 'delround', 'clear', 'open'].includes(b.dataset.act)) window.scrollTo(0, 0);
+});
+
+async function seal(){
+  if (!MK.team.trim()){ toast('⚠️ Vul eerst jullie ploeg in'); document.getElementById('f-team').focus(); return; }
+  const rounds = MK.rounds.map((r, j) => ({ j, title: r.title.trim(), icon: r.icon.trim() || '❓', items: mkFilled(r) })).filter(r => r.title || r.items.length);
+  if (!rounds.length){ toast('⚠️ Er zijn nog geen vragen'); return; }
+  const bad = rounds.find(r => !r.title || !r.items.length);
+  if (bad){ MK.cur = bad.j; render(); window.scrollTo(0, 0); toast(`⚠️ Ronde ${bad.j+1}: vul een thema én minstens één vraag in`); return; }
+  const no = rounds.reduce((s, r) => s + r.items.filter(it => !it.a.trim()).length, 0);
+  if (no && !(await ask('Niet alle antwoorden ingevuld', no > 1 ? `${no} vragen hebben geen antwoord. Toch vergrendelen?` : '1 vraag heeft geen antwoord. Toch vergrendelen?', 'Toch vergrendelen'))) return;
+  const code = await askCode('🔒 Kies jullie geheime code', `Eén code voor ${rounds.length > 1 ? 'al jullie rondes' : 'jullie ronde'}: minstens 6 letters of cijfers. <b>Schrijf ze op</b>: zonder code kan niemand de vragen openen, ook jullie zelf niet. Hoofdletters maken niet uit.`, true);
+  if (code == null) return;
+  toast('🔒 Vergrendelen…');
+  try {
+    const data = { v:2, team: MK.team.trim(), rounds: rounds.map(r => ({ title: r.title, icon: r.icon, items: r.items.map(it => ({ q: it.q.trim(), a: it.a.trim(), img: it.img, audio: it.audio })) })) };
+    const sealed = await sealPack(data, code);
+    const meta = data.rounds.map(r => ({ title: r.title, icon: r.icon, n: r.items.length, media: r.items.filter(it => it.img || it.audio).length }));
+    const out = { kind:'kq-pack', v:2, team: data.team, rounds: meta, title: meta.map(r => r.title).join(' + '), icon: meta[0].icon,
+      n: meta.reduce((s, r) => s + r.n, 0), media: meta.reduce((s, r) => s + r.media, 0), made: new Date().toISOString(), ...sealed };
+    const name = `Vragenpakket - ${safeName(data.team)}${meta.length === 1 ? ' - ' + safeName(meta[0].title) : ''}.json`;
+    sealedDialog(new File([JSON.stringify(out)], name, { type:'application/json' }), meta);
+  } catch(x){ toast('⚠️ Vergrendelen is niet gelukt. Probeer het opnieuw.'); }
+}
+/* Delen gebeurt met een eigen tik op de knop: Safari opent het deelmenu enkel als rechtstreeks gevolg van een tik. */
+function sealedDialog(file, meta){
+  let can = false; try { can = !!(navigator.share && navigator.canShare && navigator.canShare({ files:[file] })); } catch(x){}
+  const mb = file.size / 1048576, m = document.createElement('div'); m.className = 'modal'; let out = false;
+  m.innerHTML = `<div class="mbox" role="dialog" aria-modal="true"><h3>✅ Jullie vragen zijn vergrendeld</h3>
+    <p>${meta.length > 1 ? `Alle ${meta.length} rondes zitten in één bestand:` : 'Dit is jullie bestand:'}<br><span class="fname">${esc(file.name)}</span> (${mb < .1 ? 'kleiner dan 0,1' : mb.toFixed(1).replace('.', ',')} MB)</p>
+    <p>${can ? 'Tik op <b>Delen</b> en kies WhatsApp, Mail of Berichten om het naar de organisator te sturen.' : 'Bewaar het bestand en stuur het als bijlage naar de organisator (het komt in je map Downloads).'} <b>Stuur de code nooit mee.</b></p>
+    ${mb > 18 ? '<p>⚠️ Dit bestand is groot voor een mail. Gebruik liever WhatsApp.</p>' : ''}
+    <div class="done">${can ? '<button class="btn gold" data-s="share">📤 Delen</button>' : ''}
+      <button class="btn ${can ? '' : 'gold'}" data-s="save">💾 Bewaren op dit toestel</button>
+      <button class="btn ghost" data-s="close">Sluiten</button></div></div>`;
+  m.addEventListener('click', async e => {
+    e.stopPropagation(); const b = e.target.closest('[data-s]'); if (!b) return;
+    if (b.dataset.s === 'share'){
+      try { await navigator.share({ files:[file] }); out = true; toast('📤 Gedeeld'); }
+      catch(x){ if (x.name !== 'AbortError') toast('⚠️ Delen lukt hier niet. Kies "Bewaren" en stuur het bestand als bijlage.'); }
+    }
+    if (b.dataset.s === 'save'){
+      const url = URL.createObjectURL(file), a = document.createElement('a'); a.href = url; a.download = file.name;
+      document.body.appendChild(a); a.click(); a.remove(); out = true; setTimeout(() => URL.revokeObjectURL(url), 600000);
+    }
+    if (b.dataset.s === 'close'){
+      if (!out && !(await ask('Nog niet gedeeld of bewaard', 'Als je nu sluit, moet je opnieuw vergrendelen. Je concept blijft wel staan.', 'Toch sluiten'))) return;
+      m.remove();
+    }
+  });
+  document.body.appendChild(m);
+}
+function preview(k){
+  const R = mkR(), r = { icon: R.icon, title: R.title || 'Jullie ronde' };
+  const items = R.items.filter((it, j) => j === k || it.q.trim() || it.img || it.audio), at = items.indexOf(R.items[k]);
+  const z = Math.min(.5, (innerWidth - 100) / 1920), m = document.createElement('div'); m.className = 'modal';
+  const page = a => `<div class="mkprev" style="width:${1920*z}px;height:${1080*z}px"><div class="mkstage" style="transform:scale(${z})">${quizHTML(r, { items }, at, a)}</div></div>`;
+  m.innerHTML = `<div class="mbox" role="dialog" aria-modal="true" style="width:auto;max-width:100%"><h3>👁 Vraag ${k+1} op de TV</h3>${page(false)}
+    <div class="macts" style="margin-top:14px"><button class="btn" data-p="ans">📝 Met antwoord</button><span class="grow"></span><button class="btn gold" data-p="close">Sluiten</button></div></div>`;
+  m.addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('[data-p]');
+    if (b && b.dataset.p === 'ans'){ m.querySelector('.mkprev').outerHTML = page(true); b.remove(); }
+    else if (b || e.target === m) m.remove(); });
+  document.body.appendChild(m);
+}
+
+document.addEventListener('visibilitychange', () => { if (document.hidden && saveT) mkFlush(); });
+addEventListener('pagehide', () => { if (saveT) mkFlush(); });
+(async () => {
+  try { const d = await IDB.get('maker-draft'); if (d && d.rounds) MK = mkNorm(d); } catch(x){ saveState = 'fout'; }
+  render();
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch(x){}
+})();
+</script>
+</body>
+</html>
