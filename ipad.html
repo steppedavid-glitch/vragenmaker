@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src wss://broker.hivemq.com:8884 wss://public.cloud.shiftr.io wss://broker.emqx.io:8084; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Quizmaster">
+<meta name="theme-color" content="#050915">
+<title>Kerstquiz – Quizmaster</title>
+<style>
+:root{
+  --bg:#050915;--bg2:#0c1330;--ink:#eef2ff;--mute:#8d96bd;--line:rgba(255,255,255,.09);
+  --gold:#f6c453;--gold2:#ffe7a3;--red:#e2364a;--green:#22b37a;--panel:rgba(255,255,255,.045);
+  --disp:"Bahnschrift","DIN Alternate","DIN Condensed","Segoe UI",system-ui,sans-serif;
+  --body:"Segoe UI",system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--body)}
+button{font:inherit;color:inherit;cursor:pointer}
+input,select{font:inherit;color:inherit}
+.btn{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.07);border:1px solid var(--line);padding:9px 14px;border-radius:10px;font-size:14px;transition:.15s}
+.btn:hover{background:rgba(255,255,255,.12)}
+.btn.gold{background:linear-gradient(180deg,#f8cf68,#e0a93a);color:#231600;border:0;font-weight:700}
+.btn.gold:hover{filter:brightness(1.08)}
+.btn.red{background:linear-gradient(180deg,#ef4a5d,#c42638);color:#fff;border:0;font-weight:700}
+.btn.ghost{background:none}
+.btn.sm{padding:6px 10px;font-size:12.5px;border-radius:8px}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.stepper{display:flex;align-items:center;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.stepper button{width:42px;height:44px;border:0;background:none;font-size:22px;color:var(--mute)}
+.stepper button:hover{background:rgba(255,255,255,.08);color:#fff}
+.stepper input{width:64px;height:44px;border:0;background:none;text-align:center;font-family:var(--disp);font-size:24px;font-weight:700;outline:none}
+.stepper input:focus{background:rgba(246,196,83,.12)}
+.hint{font-size:13px;color:var(--mute);line-height:1.5}
+.hint b{color:#dfe4ff}
+.btn.purple{background:linear-gradient(180deg,#8b5cf6,#6d28d9);color:#fff;border-color:transparent;font-weight:700}
+.podctl{display:flex;gap:8px;flex-wrap:wrap}
+.modal{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:rgba(3,6,15,.7);backdrop-filter:blur(4px)}
+.mbox{width:min(460px,92vw);background:#111a3a;border:1px solid var(--line);border-radius:18px;padding:24px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.mbox h3{margin:0 0 8px;font-family:var(--disp);font-size:22px}
+.mbox p{margin:0 0 20px;color:#cfd5f0;line-height:1.5;font-size:14px}
+.macts{display:flex;justify-content:flex-end;gap:8px}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:210;background:#111a3a;border:1px solid rgba(246,196,83,.5);padding:12px 20px;border-radius:12px;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.5);transition:opacity .4s}
+.toast.out{opacity:0}
+.qmwrap{max-width:960px;margin:0 auto;padding:22px 20px 150px}
+.qmtop{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.qmphs{display:flex;gap:8px}
+.qmphs span{padding:7px 16px;border-radius:999px;font-size:14px;color:var(--mute);background:rgba(255,255,255,.05)}
+.qmphs .done{color:#7ff0cf}
+.qmphs .cur{background:rgba(246,196,83,.2);color:var(--gold2);font-weight:700}
+.qmcard{background:var(--panel);border:1px solid var(--line);border-radius:24px;padding:36px 40px;font-size:18px;line-height:1.5;text-align:center}
+.qmcard h1{margin:0 0 12px;font-family:var(--disp);font-size:40px;line-height:1.15}
+.qmcard p{margin:0 0 14px;color:#cfd5f0}
+.qmcard .qmlead{font-size:21px;color:#fff}
+.qmtips{text-align:left;max-width:620px;margin:22px auto 0;padding-left:24px;color:#cfd5f0}
+.qmtips li{margin-bottom:8px}
+.qmcnt{font-family:var(--disp);font-size:24px;color:var(--gold2)}.qmcnt b{font-size:36px;color:#fff}
+.qmq{margin:14px 0 22px;padding:22px;border-radius:18px;background:rgba(0,0,0,.3);font-size:29px;font-weight:700;line-height:1.3;overflow-wrap:break-word}
+.qmq img,.qma img{display:block;max-width:100%;max-height:230px;margin:0 auto 14px;border-radius:12px}
+.qmaud{justify-content:center;margin-bottom:16px}
+.qmcard:has(.qmcnt){padding:18px 30px 22px}
+.qmcard:has(.qmcnt) p{margin-bottom:8px}
+.qmq:has(img){display:flex;align-items:center;justify-content:center;gap:26px;padding:14px 20px;margin:10px 0 16px}
+.qmq:has(img) img{margin:0;max-width:46%;max-height:180px}
+.qmclk{display:flex;align-items:center;justify-content:center;gap:14px;width:min(440px,100%);margin:0 auto 18px;padding:15px 20px;border-radius:16px;border:2px solid #8b5cf6;background:rgba(139,92,246,.2);color:#fff;font-size:20px;font-weight:700}
+.qmclk:hover{background:rgba(139,92,246,.34)}
+.qmclk.clkbox{margin:0 auto 18px;flex-wrap:nowrap;padding:12px 20px}
+.qmclk.run{border-color:var(--gold);background:rgba(246,196,83,.12)}
+.qmclk .clkt{font-size:34px;vertical-align:0}.qmclk small{font-size:15px;font-weight:400;color:#cfd5f0}
+.qmover{justify-content:center;font-size:17px;margin-bottom:18px}
+.qma{padding:16px 22px;border-radius:18px;border:2px solid #2dd4a7;background:rgba(45,212,167,.12)}
+.qma small{display:block;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:#7ff0cf;margin-bottom:4px}
+.qma b{font-size:28px;line-height:1.25}
+.qmjk{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:20px 0}
+.qmjk button{padding:18px;border-radius:16px;border:2px solid color-mix(in srgb,var(--c) 60%,transparent);background:rgba(255,255,255,.04);color:#fff;font-size:20px;font-weight:700}
+.qmjk button small{display:block;font-size:14px;font-weight:400;color:var(--mute);margin-top:4px}
+.qmjk button.on{background:linear-gradient(180deg,#f8cf68,#e0a93a);border-color:#f8cf68;color:#231600}.qmjk button.on small{color:#231600}
+.qmsc{display:grid;gap:10px;margin-top:20px;text-align:left}
+.qmsc > div{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:64px;box-sizing:border-box;padding:8px 18px;border-radius:16px;background:rgba(255,255,255,.04);border-left:6px solid var(--c);font-size:21px;font-weight:700}
+.qmsc em{font-style:normal;font-size:16px;color:var(--gold2)}
+.qmsc .tot b{font-family:var(--disp);font-size:32px}
+.qmsc .stepper button{width:54px;height:50px;font-size:26px;color:#fff}.qmsc .stepper input{width:80px;height:50px;font-size:28px;color:#fff}
+.qmbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;gap:14px;justify-content:center;padding:18px 20px;background:rgba(5,9,21,.92);border-top:1px solid var(--line)}
+.qmprev{padding:0 24px;border-radius:18px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:#fff;font-size:18px}
+.qmprev:disabled{opacity:.25}
+.qmnext{flex:0 1 660px;min-height:84px;padding:10px 24px;border:0;border-radius:20px;font-family:var(--disp);font-size:29px;font-weight:800;line-height:1.15}
+.qmnext.gold{background:linear-gradient(180deg,#f8cf68,#e0a93a);color:#231600}
+.qmnext.red{background:linear-gradient(180deg,#ef4a5d,#c42638);color:#fff}
+.qmnext:hover{filter:brightness(1.08)}
+.clkbox{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 14px;padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line);font-size:14px}
+.clkbox > span{margin-right:6px}
+.clkbox.run{border-color:var(--gold);background:rgba(246,196,83,.08)}
+.clkbox .clkt{display:inline-block;min-width:58px;font-family:var(--disp);font-size:24px;vertical-align:-3px}
+.clkbox.over{border-color:#ff4d5e;background:rgba(255,77,94,.14)}
+.clkbox.over .clkp{display:none}
+html,body{height:auto;min-height:100%}
+body{background:radial-gradient(900px 600px at 80% -10%,rgba(226,54,74,.18),transparent 60%),var(--bg);min-height:100vh;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+button,.qmcard{-webkit-user-select:none;user-select:none}
+button{touch-action:manipulation}
+.qmwrap{padding:calc(18px + env(safe-area-inset-top)) 18px 170px;max-width:1000px}
+.qmtop{padding-right:52px;min-height:36px}
+.qmbar{padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+.qmnext{flex:1 1 auto;max-width:720px;color:#fff}.qmnext.gold{color:#231600}
+.qmnext.busy,.qmprev.busy{opacity:.55}
+.qmcard .btn{font-size:17px;padding:13px 18px;color:#fff}
+.qmcard .btn.sm{font-size:16px;padding:12px 16px}
+.qmjk button{border:2px solid var(--c);min-height:84px}
+.qmq img,.qma img{min-height:60px;background:rgba(255,255,255,.05)}
+.qmsc .stepper button{width:62px;height:58px}.qmsc .stepper input{height:58px;-webkit-appearance:none;border-radius:0}
+#dot{position:fixed;right:calc(18px + env(safe-area-inset-right));top:calc(22px + env(safe-area-inset-top));z-index:50;width:36px;height:36px;border:0;background:none;display:grid;place-items:center}
+#dot i{width:16px;height:16px;border-radius:50%;background:#ff9f43;box-shadow:0 0 12px #ff9f43}
+#dot.ok i{background:#2dd4a7;box-shadow:0 0 12px #2dd4a7}
+#warn{position:fixed;left:0;right:0;top:0;z-index:40;display:none;padding:calc(14px + env(safe-area-inset-top)) 60px 14px;background:#a5202c;color:#fff;font-size:17px;text-align:center}
+#warn.on{display:block}
+.off .qmbar button,.off .qmcard button{opacity:.35;pointer-events:none}
+.start{max-width:520px;margin:9vh auto 0}
+.start input,.mbox input{width:100%;box-sizing:border-box;margin:8px 0 14px;padding:16px;border-radius:14px;border:1px solid var(--line);background:rgba(0,0,0,.35);color:#fff;font-size:28px;text-align:center;letter-spacing:.1em}
+.start input{text-transform:uppercase}
+.start .big,.mbox .big{width:100%;min-height:64px;border:0;border-radius:16px;background:linear-gradient(180deg,#f8cf68,#e0a93a);color:#231600;font-size:22px;font-weight:800}
+.err{min-height:24px;color:#ff9aa5;font-size:16px;margin:0 0 6px}
+.mbox{text-align:center}.mbox .btn{margin-top:12px;color:#fff}
+.modal{place-items:start center;padding-top:12vh}
+</style>
+</head>
+<body>
+<div id="warn"></div>
+<button id="dot" aria-label="Verbinding"><i></i></button>
+<div id="v" class="qmwrap"></div>
+<script>
+'use strict';
+/* Versleutelde verbinding laptop ↔ iPad, zonder installatie. Berichten lopen via drie onafhankelijke publieke
+   doorgeefdiensten (MQTT over WebSocket); valt er één weg, dan gaat het verder via de andere.
+   Sleutel én kanaal worden uit de koppelcode berekend: de diensten zien alleen onleesbare bytes. */
+const LINK_BROKERS = [['wss://broker.hivemq.com:8884/mqtt'], ['wss://public.cloud.shiftr.io:443/', 'public', 'public'], ['wss://broker.emqx.io:8084/mqtt']];
+const linkNorm = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+const linkId = () => [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join('');
+function makeLink(code, me, onMsg, onChange){
+  const te = new TextEncoder(), td = new TextDecoder(), other = me === 'L' ? 'P' : 'L';
+  const socks = LINK_BROKERS.map(b => ({ b, ws:null, ready:false, last:0, wait:1500, timer:0 }));
+  let dead = false, key = null, topic = '', rx = Promise.resolve(), tx = Promise.resolve();
+  const seen = new Set(), parts = new Map();
+  const str = s => { const b = te.encode(s); return [b.length >> 8, b.length & 255, ...b]; };
+  const pkt = (h, body) => { let n = body.length; const l = []; do { let d = n % 128; n = Math.floor(n / 128); if (n) d |= 128; l.push(d); } while (n);
+    const u = new Uint8Array(1 + l.length + body.length); u[0] = h; u.set(l, 1); u.set(body, 1 + l.length); return u; };
+  const change = () => { if (!dead) onChange && onChange(socks.filter(s => s.ready).length); };
+  function open(s){
+    if (dead) return; clearTimeout(s.timer);
+    let ws, buf = new Uint8Array(0); const [url, user, pass] = s.b;
+    try { ws = new WebSocket(url, 'mqtt'); } catch(e){ s.timer = setTimeout(() => open(s), 15000); return; }
+    s.ws = ws; s.ready = false; s.last = Date.now(); ws.binaryType = 'arraybuffer';
+    ws.onopen = () => ws.send(pkt(0x10, [...str('MQTT'), 4, 2 | (user ? 0xC0 : 0), 0, 60, ...str('kq' + linkId()), ...(user ? [...str(user), ...str(pass)] : [])]));
+    ws.onclose = () => { if (s.ws !== ws) return; const was = s.ready; s.ws = null; s.ready = false; if (was){ s.wait = 1500; change(); }
+      if (!dead){ s.timer = setTimeout(() => open(s), s.wait); s.wait = Math.min(15000, s.wait * 1.7); } };
+    ws.onmessage = e => {
+      s.last = Date.now();
+      const a = new Uint8Array(e.data), n = new Uint8Array(buf.length + a.length); n.set(buf); n.set(a, buf.length); buf = n;
+      for (;;){
+        if (buf.length < 2) return;
+        let i = 1, m = 1, l = 0, d; do { if (i >= buf.length) return; d = buf[i++]; l += (d & 127) * m; m *= 128; } while (d & 128);
+        if (buf.length < i + l) return;
+        const h = buf[0] >> 4, body = buf.slice(i, i + l); buf = buf.slice(i + l);
+        if (h === 2){ if (body[1]) ws.close(); else ws.send(pkt(0x82, [0, 1, ...str(topic + other), 0])); }
+        else if (h === 9){ s.ready = true; change(); }
+        else if (h === 3) incoming(body.slice(2 + (body[0] << 8 | body[1])));
+      }
+    };
+  }
+  function incoming(p){
+    if (p.length < 29) return;
+    const iv = p.slice(0, 12), tag = iv.join(); if (seen.has(tag)) return; seen.add(tag);   // zelfde bericht via een andere dienst
+    if (seen.size > 3000) for (const x of seen){ seen.delete(x); if (seen.size < 2000) break; }
+    rx = rx.then(async () => {
+      let o; try { o = JSON.parse(td.decode(await crypto.subtle.decrypt({ name:'AES-GCM', iv }, key, p.slice(12)))); } catch(e){ return; }
+      if (dead || o.f !== other) return;
+      let s = o.s;
+      if (o.n > 1){ const g = parts.get(o.i) || { a: [], c: 0 }; if (g.a[o.k] === undefined){ g.a[o.k] = s; g.c++; } parts.set(o.i, g);
+        if (parts.size > 20) parts.delete(parts.keys().next().value);
+        if (g.c < o.n) return; parts.delete(o.i); s = g.a.join(''); }
+      try { onMsg(JSON.parse(s)); } catch(e){ console.error(e); }
+    });
+  }
+  function send(obj, alt){   // alt = volgnummer: groot bericht (foto) over één dienst, bij herhaling over een andere
+    const s = JSON.stringify(obj), i = linkId(), n = Math.max(1, Math.ceil(s.length / 16000)), head = str(topic + me);
+    tx = tx.then(async () => {
+      for (let k = 0; k < n; k++){
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const c = new Uint8Array(await crypto.subtle.encrypt({ name:'AES-GCM', iv }, key, te.encode(JSON.stringify({ f: me, i, k, n, s: s.slice(k*16000, (k+1)*16000) }))));
+        const b = new Uint8Array(head.length + 12 + c.length); b.set(head); b.set(iv, head.length); b.set(c, head.length + 12);
+        const up = socks.filter(x => x.ready), to = alt == null ? up : up.length ? [up[alt % up.length]] : [], p = pkt(0x30, b);
+        to.forEach(x => { try { x.ws.send(p); } catch(e){} });
+      }
+    }).catch(() => {});
+  }
+  const beat = setInterval(() => socks.forEach(s => { if (!s.ws) return;
+    if (Date.now() - s.last > (s.ready ? 40000 : 12000)){ const w = s.ws; s.ws = null; const was = s.ready; s.ready = false; try { w.close(); } catch(e){} if (was) change(); s.timer = setTimeout(() => open(s), 500); }
+    else if (s.ready && Date.now() - s.last > 12000) try { s.ws.send(new Uint8Array([0xC0, 0])); } catch(e){} }), 4000);
+  (async () => {
+    const b = await crypto.subtle.importKey('raw', te.encode(linkNorm(code)), 'PBKDF2', false, ['deriveBits']);
+    const bits = new Uint8Array(await crypto.subtle.deriveBits({ name:'PBKDF2', salt: te.encode('kerstquiz-ipad-1'), iterations: 250000, hash:'SHA-256' }, b, 384));
+    key = await crypto.subtle.importKey('raw', bits.slice(0, 32), 'AES-GCM', false, ['encrypt', 'decrypt']);
+    topic = 'kq/' + [...bits.slice(32)].map(x => x.toString(16).padStart(2, '0')).join('') + '/';
+    socks.forEach(open);
+  })();
+  return { send, count: () => socks.filter(s => s.ready).length,
+    kick(){ socks.forEach(s => { clearTimeout(s.timer); const w = s.ws; s.ws = null; s.ready = false; if (w) try { w.close(); } catch(e){} s.wait = 1500; if (key) open(s); }); },
+    close(){ dead = true; clearInterval(beat); socks.forEach(s => { clearTimeout(s.timer); if (s.ws) try { s.ws.close(); } catch(e){} }); } };
+}
+// scherm wakker houden zolang de pagina zichtbaar is
+let wakeL = null;
+async function keepAwake(){ try { if (navigator.wakeLock && document.visibilityState === 'visible' && (!wakeL || wakeL.released)) wakeL = await navigator.wakeLock.request('screen'); } catch(e){} }
+document.addEventListener('visibilitychange', keepAwake);
+const $ = q => document.querySelector(q), V = $('#v');
+let link = null, view = null, pend = null, lastRx = 0, connected = false, started = 0, clk = null;
+const box = [], imgs = {}, asked = {};   // uitgaande berichten (één voor één, met bevestiging) en foto's (enkel in het geheugen)
+let code = ''; try { code = localStorage.getItem('kq-code') || ''; } catch(e){}
+
+function toast(x){ const t = document.createElement('div'); t.className = 'toast'; t.textContent = x; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); }
+function startScreen(msg){
+  if (link){ link.close(); link = null; } view = pend = null; box.length = 0; connected = false; $('#warn').classList.remove('on'); document.body.classList.remove('off');
+  V.innerHTML = '<div class="qmcard start"><h1>🎤 Quizmaster</h1><p class="qmlead">Typ de koppelcode die op de laptop staat.</p><input id="c" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="ABCD-2345"><p class="err"></p><button class="big" id="go">Verbinden</button></div>';
+  $('.err').textContent = msg || '';
+  const go = () => { const c = linkNorm($('#c').value); if (c.length !== 8){ $('.err').textContent = 'De code telt 8 tekens.'; return; } code = c; try { localStorage.setItem('kq-code', c); } catch(e){} connect(); };
+  $('#go').onclick = go; $('#c').onkeydown = e => { if (e.key === 'Enter') go(); };
+}
+function waiting(x){ V.innerHTML = '<div class="qmcard start"><h1>📡 Verbinden…</h1><p class="qmlead"></p><button class="btn" id="oc">Andere code</button></div>'; $('.qmlead').textContent = x; $('#oc').onclick = () => startScreen(); }
+function connect(){
+  if (!window.crypto || !crypto.subtle || !window.WebSocket){ startScreen('Deze browser is te oud. Gebruik een recente Safari.'); return; }
+  if (link) link.close();
+  started = Date.now(); lastRx = 0; view = null; waiting('Ik zoek de laptop. Dat duurt meestal enkele seconden.'); keepAwake();
+  link = makeLink(code, 'P', got, n => { if (n) hi(); });
+}
+const hi = () => link && link.send({ t:'hi', v: view ? view.v : '' });
+
+function got(m){
+  lastRx = Date.now(); state();
+  if (m.t === 'view'){ if (view && m.v === view.v) return; m.at = Date.now(); pend = m; apply(); }
+  else if (m.t === 'ack'){ if (box[0] && box[0].m === m.m){ box.shift(); pump(); } }
+  else if (m.t === 'img'){ imgs[m.id] = /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(m.d) ? m.d : ''; photos(); }
+  else if (m.t === 'toast') toast(String(m.x));
+  else if (m.t === 'code'){ const e = $('.mbox .err'); if (m.ok){ const d = $('.modal'); if (d) d.remove(); } else if (e){ e.textContent = String(m.msg); $('.mbox .big').disabled = false; } }
+}
+// een nieuw beeld wacht even zolang er in een puntenvak getypt wordt, anders verdwijnt het toetsenbord
+function apply(){
+  if (!pend || (view && view.s === pend.s && document.activeElement && document.activeElement.classList.contains('sin'))) return;
+  const same = view && view.s === pend.s; view = pend; pend = null; clk = view.clk ? { L: view.clk.L, run: view.clk.run, at: view.at } : null;
+  V.innerHTML = view.html; if (!same){ window.scrollTo(0, 0); const d = $('.modal'); if (d) d.remove(); }
+  photos(); tick();
+}
+function photos(){
+  document.querySelectorAll('[data-rimg]').forEach(e => { const id = e.dataset.rimg;
+    if (imgs[id]){ if (!e.src) e.src = imgs[id]; return; }
+    const a = asked[id] || (asked[id] = { n:0, t:0 }); if (Date.now() - a.t > 5000){ a.t = Date.now(); link.send({ t:'img', id, alt: a.n++ }); } });
+}
+function out(o){ o.m = linkId(); o.try = 0; box.push(o); if (box.length === 1) pump(); }
+let pumpT = 0;
+function pump(){
+  clearTimeout(pumpT); const o = box[0]; if (!o || !link) return;
+  if (o.try++ > 12){ box.length = 0; toast('De laptop antwoordt niet'); return; }
+  const { try: _, ...msg } = o; link.send(msg); pumpT = setTimeout(pump, 1200);
+}
+const scoreT = {};
+function sendScore(e){ const [r, p] = e.dataset.key.split('|'); clearTimeout(scoreT[e.dataset.key]); delete scoreT[e.dataset.key]; if (e.dataset.sent === e.value) return; e.dataset.sent = e.value; out({ t:'score', r, p, x: e.value }); }
+V.addEventListener('input', e => { if (!e.target.classList.contains('sin')) return; const el = e.target; clearTimeout(scoreT[el.dataset.key]); scoreT[el.dataset.key] = setTimeout(() => sendScore(el), 350); });
+V.addEventListener('focusin', e => { if (e.target.classList.contains('sin')){ e.target.dataset.sent = e.target.value; setTimeout(() => { try { e.target.setSelectionRange(0, 99); } catch(x){} }, 50); } });
+V.addEventListener('focusout', e => { if (e.target.classList.contains('sin')){ sendScore(e.target); setTimeout(apply, 60); } });
+V.addEventListener('keydown', e => { if (e.key !== 'Enter' || !e.target.classList.contains('sin')) return; const a = [...document.querySelectorAll('.sin')], n = a[a.indexOf(e.target) + 1]; if (n) n.focus(); else e.target.blur(); });
+let lastTap = 0;
+V.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b || b.disabled || !view || !connected) return;
+  const a = { ...b.dataset }, step = a.act === 'qmnext' || a.act === 'qmprev2'; delete a.clk;
+  if (document.activeElement && document.activeElement.classList.contains('sin')) document.activeElement.blur();
+  if (step){ if (Date.now() - lastTap < 500) return; lastTap = Date.now(); b.classList.add('busy'); setTimeout(() => b.classList.remove('busy'), 2500); }
+  if (a.act === 'packunlock') return askCode(a.r);
+  out({ t:'act', s: view.s, a });
+});
+function askCode(r){
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = '<div class="mbox"><h3>🔓 Jullie geheime code</h3><p>De code die jullie zelf gekozen hebben in de Vragenmaker.</p><input type="password" autocomplete="off" autocapitalize="none" autocorrect="off"><p class="err"></p><button class="big">Openen</button><button class="btn">Annuleren</button></div>';
+  const i = m.querySelector('input'), g = m.querySelector('.big');
+  g.onclick = () => { if (i.value.trim().length < 4){ m.querySelector('.err').textContent = 'Minstens 4 tekens.'; return; } g.disabled = true; m.querySelector('.err').textContent = 'Even geduld…'; out({ t:'code', r, x: i.value }); setTimeout(() => { if (g.disabled){ g.disabled = false; const e = m.querySelector('.err'); if (e.textContent === 'Even geduld…') e.textContent = 'Geen antwoord. Probeer opnieuw.'; } }, 12000); };
+  i.onkeydown = e => { if (e.key === 'Enter') g.click(); };
+  m.querySelector('.btn').onclick = () => m.remove();
+  document.body.appendChild(m); i.focus();
+}
+function tick(){
+  const e = $('[data-clk]'); if (!e || !clk) return;
+  const L = clk.run ? clk.L - (Date.now() - clk.at) : clk.L, s = Math.max(0, Math.ceil(L / 1000));
+  e.textContent = L <= 0 ? 'Tijd!' : s >= 60 ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : String(s);
+}
+function state(){
+  const ok = !!link && !!lastRx && Date.now() - lastRx < 11000;
+  if (ok !== connected || !view){ connected = ok; $('#dot').classList.toggle('ok', ok); }
+  const bad = !!view && !ok; document.body.classList.toggle('off', bad); $('#warn').classList.toggle('on', bad);
+  if (bad) $('#warn').textContent = link && link.count() ? 'De laptop antwoordt niet. Ik probeer opnieuw… Bedien de ronde intussen verder op de laptop.' : 'Geen internet op de iPad. Ik probeer opnieuw… Bedien de ronde intussen verder op de laptop.';
+  if (link && !view && !lastRx && Date.now() - started > 15000 && $('.qmlead')) $('.qmlead').textContent = link.count() ? 'Ik vind de laptop niet. Klopt de code, en staat de iPad-bediening aan op de laptop?' : 'Geen verbinding. Controleer de wifi van de iPad.';
+}
+$('#dot').onclick = () => { if (!link) return; if (confirm(connected ? 'Verbonden met de laptop. Wil je een andere koppelcode ingeven?' : 'Niet verbonden. Wil je een andere koppelcode ingeven?')) startScreen(); };
+setInterval(() => { tick(); }, 200);
+setInterval(() => { state(); if (link) photos(); }, 1000);
+setInterval(hi, 4000);
+const wake = () => { keepAwake(); if (link && document.visibilityState === 'visible' && Date.now() - lastRx > 6000) link.kick(); };
+document.addEventListener('visibilitychange', wake); addEventListener('online', wake); addEventListener('pageshow', wake); document.addEventListener('click', keepAwake);
+if (linkNorm(code).length === 8) connect(); else startScreen();
+</script>
+</body>
+</html>
